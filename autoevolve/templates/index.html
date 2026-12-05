@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AutoEvolve</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+<style>
+:root{
+  --bg:#05080f; --surface:#0a1020; --panel:#0d1626;
+  --border:#162035; --border2:#1f3050;
+  --amber:#f0a500; --green:#00d084; --red:#ff4d6a;
+  --blue:#83b4ff; --purple:#9b7cf4;
+  --text:#c8d8f0; --muted:#a3bdd5;
+  --mono:'Segoe UI',Tahoma,Arial,sans-serif;
+  --sans:'Segoe UI',Tahoma,Arial,sans-serif;
+  --code:'Consolas','Courier New',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:18px}
+html,body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.main{padding:16px 20px;overflow:auto}
+
+/* Sidebar */
+.logo{font-family:var(--sans);font-size:1.2rem;font-weight:700;color:#e8f4ff;margin-bottom:4px}
+.logo-sub{font-family:var(--mono);font-size:.6rem;color:var(--muted);margin-bottom:14px}
+.sh{font-family:var(--mono);font-size:.6rem;font-weight:500;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:4px;margin:10px 0 6px}
+.btn{width:100%;padding:6px 10px;background:var(--panel);border:1px solid var(--border2);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:.72rem;cursor:pointer;text-align:left;transition:border-color .12s,color .12s}
+.btn:hover{border-color:var(--amber);color:var(--amber);background:rgba(240,165,0,.06)}
+.btn.danger:hover{border-color:var(--red);color:var(--red);background:rgba(255,77,106,.06)}
+.btn.success:hover{border-color:var(--green);color:var(--green);background:rgba(0,208,132,.06)}
+.toggle-row{display:flex;align-items:center;gap:8px;margin:5px 0}
+.toggle-lbl{font-size:.62rem;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.07em;min-width:52px}
+.tog{position:relative;display:inline-flex;width:44px;height:22px;cursor:pointer;flex-shrink:0}
+.tog input{opacity:0;width:0;height:0}
+.tog-sl{position:absolute;inset:0;background:#0d1626;border-radius:11px;border:1px solid var(--border2);transition:.2s}
+.tog-sl::before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;background:var(--muted);border-radius:50%;transition:.2s}
+.tog input:checked+.tog-sl{background:rgba(0,208,132,.12);border-color:#00d08450}
+.tog input:checked+.tog-sl::before{transform:translateX(22px);background:var(--green)}
+.tog-state{font-size:.6rem;font-family:var(--mono)}
+  /* ── Trades table ── */
+  .trade-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.65rem}
+  .trade-table th{color:var(--muted);font-weight:500;text-align:left;padding:5px 8px;border-bottom:1px solid var(--border2);white-space:nowrap}
+  .trade-table td{padding:4px 8px;border-bottom:1px solid var(--border);white-space:nowrap;vertical-align:middle}
+  .trade-table tr:hover td{background:#0a1a2a}
+  .t-pair{color:#8ab4d4;font-weight:600}
+  .t-win{color:var(--green)}
+  .t-loss{color:var(--red)}
+  .t-tag{color:var(--muted);font-size:.6rem;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+  .t-dir-long{color:#8abbe8}
+  .t-dir-short{color:#d08050}
+  .t-open{color:var(--amber)}
+  .trade-summary{font-family:var(--mono);font-size:.63rem;color:var(--muted);padding:6px 2px;margin-bottom:6px}
+
+  /* ── Trigger panel ── */
+  .trig-panel{background:#020c18;border:1px solid var(--border2);border-radius:6px;padding:10px 12px;margin-bottom:10px}
+  .trig-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:.65rem}
+  .trig-row:last-child{border-bottom:none}
+  .trig-label{color:var(--muted)}
+  .trig-val{font-weight:600}
+  .trig-val .trig-number{color:#fff !important}
+  .trig-ok{color:var(--green)}
+  .trig-warn{color:var(--amber)}
+  .trig-hot{color:var(--red)}
+  .trig-dim{color:#9ab5ce}
+  /* ── Error panel ── */
+  .err-panel{background:#0d0307;border:1px solid #3a0a12;border-radius:6px;padding:10px 12px;margin-bottom:10px;display:none}
+  .err-title{font-size:.68rem;font-family:var(--mono);color:var(--red);font-weight:700;margin-bottom:6px;letter-spacing:.05em}
+  .err-body{font-family:var(--mono);font-size:.62rem;color:#e8a0a8;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;line-height:1.5}
+.btn-row{display:flex;gap:4px}
+.btn-row .btn{text-align:center}
+select{width:100%;padding:5px 8px;background:var(--panel);border:1px solid var(--border2);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:.72rem;margin-top:4px}
+.sidebar-status{font-family:var(--mono);font-size:.6rem;color:var(--muted);margin-top:4px;line-height:1.6}
+
+/* Pills */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:20px;font-family:var(--mono);font-size:.65rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.pill::before{content:'●';font-size:.45rem}
+.pill-run{color:var(--green);background:rgba(0,208,132,.1);border:1px solid rgba(0,208,132,.3)}
+.pill-pause{color:var(--amber);background:rgba(240,165,0,.1);border:1px solid rgba(240,165,0,.3)}
+.pill-evo{color:var(--blue);background:rgba(68,136,255,.1);border:1px solid rgba(68,136,255,.3)}
+.pill-stop{color:var(--red);background:rgba(255,77,106,.1);border:1px solid rgba(255,77,106,.3)}
+.pill-mon{color:var(--purple);background:rgba(155,124,244,.1);border:1px solid rgba(155,124,244,.3)}
+.pill-warn{color:var(--amber);background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.2)}
+
+/* Header */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.topbar-pills{display:flex;gap:8px;align-items:center}
+.topbar-time{font-family:var(--mono);font-size:.6rem;color:var(--muted);text-align:right;line-height:1.7}
+
+/* Banner */
+.banner{padding:8px 14px;border-radius:5px;font-family:var(--mono);font-size:.7rem;margin-bottom:10px}
+.banner-warn{background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.3);color:var(--amber)}
+.banner-err{background:rgba(255,77,106,.08);border:1px solid rgba(255,77,106,.3);color:var(--red)}
+
+/* Metric cards */
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:10px 14px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:5px 0 0 5px}
+.c-amber::before{background:var(--amber)}.c-green::before{background:var(--green)}
+.c-red::before{background:var(--red)}.c-blue::before{background:var(--blue)}.c-purple::before{background:var(--purple)}
+.card-label{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.card-value{font-family:var(--mono);font-size:1.3rem;font-weight:600;line-height:1}
+.cv-amber{color:var(--amber)}.cv-green{color:var(--green)}.cv-red{color:var(--red)}
+.cv-blue{color:var(--blue)}.cv-purple{color:var(--purple)}
+
+/* Loss bar */
+.lossrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.lossbar-bg{flex:1;height:4px;background:var(--border);border-radius:2px}
+.lossbar-fg{height:4px;border-radius:2px;transition:width .4s}
+.losstxt{font-family:var(--mono);font-size:.62rem;color:var(--muted);white-space:nowrap}
+
+/* Tabs */
+.tabs{display:flex;gap:3px;margin-bottom:12px;border-bottom:1px solid var(--border)}
+.tab{padding:6px 14px;font-family:var(--mono);font-size:.7rem;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .1s,border-color .1s}
+.tab.active{color:var(--amber);border-bottom-color:var(--amber);font-weight:600}
+.tab:hover:not(.active){color:var(--text)}
+.tabpanel{display:none}.tabpanel.active{display:block}
+
+/* Log box */
+.logbox{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:10px 14px;height:520px;overflow-y:auto;font-family:var(--code);font-size:.68rem}
+.ll{padding:2px 0;border-bottom:1px solid rgba(22,32,53,.5);white-space:pre-wrap;word-break:break-all}
+.ll-i{color:#a7c0d7}.ll-w{color:var(--amber)}.ll-e{color:var(--red)}
+.lts{color:#94afc9;margin-right:6px}.llv{color:#9dbbd6;margin-right:6px}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.7rem}
+th{background:var(--panel);color:var(--muted);padding:6px 10px;text-align:left;border-bottom:1px solid var(--border);font-weight:500;letter-spacing:.06em}
+td{padding:5px 10px;border-bottom:1px solid rgba(22,32,53,.5)}
+tr:hover td{background:rgba(255,255,255,.015)}
+.profit-pos{color:var(--green)}.profit-neg{color:var(--red)}
+
+/* Checkpoint cards */
+.ckpt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:8px}
+.ckpt{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:10px 12px;font-family:var(--mono);font-size:.68rem}
+.ckpt.current{border-color:var(--amber)}
+.ckpt-gen{font-weight:600;margin-bottom:5px;color:var(--text)}
+.ckpt.current .ckpt-gen{color:var(--amber)}
+.ckpt-row{color:var(--muted);line-height:1.7}
+.evo-value{color:#fff}
+
+/* Code viewer */
+.codebox{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:12px 16px;overflow:auto;max-height:580px}
+.codebox pre{font-family:var(--code);font-size:.68rem;line-height:1.55;color:#b0c8e0}
+
+/* Config */
+.cfgbox{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:12px 16px;max-height:580px;overflow:auto}
+.cfgbox pre{font-family:var(--code);font-size:.7rem;color:#9ab8d0}
+
+/* WS indicator */
+.ws-dot{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block;margin-right:4px;transition:background .3s}
+.ws-dot.ok{background:var(--green)}
+
+/* Notification toast */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--border2);border-radius:5px;padding:10px 16px;font-family:var(--mono);font-size:.72rem;z-index:999;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* FT startup log */
+.startup-log{background:#020408;border:1px solid var(--border);border-radius:5px;padding:10px 14px;max-height:360px;overflow-y:auto;font-family:var(--code);font-size:.66rem;color:#8aacca;white-space:pre-wrap;word-break:break-all}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<!-- ── Sidebar ─────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">🧬 AutoEvolve</div>
+  <div class="logo-sub">self-improving · freqtrade</div>
+
+  <div class="sh">Desired State</div>
+  <div class="toggle-row">
+    <span class="toggle-lbl">Evolve</span>
+    <label class="tog">
+      <input type="checkbox" id="tog-evolve" onchange="toggleDesired('evolve',this.checked)">
+      <span class="tog-sl"></span>
+    </label>
+    <span class="tog-state" id="tog-evolve-st" style="color:var(--muted)">stopped</span>
+  </div>
+  <div class="toggle-row">
+    <span class="toggle-lbl">FreqTrade</span>
+    <label class="tog">
+      <input type="checkbox" id="tog-ft" onchange="toggleDesired('ft',this.checked)">
+      <span class="tog-sl"></span>
+    </label>
+    <span class="tog-state" id="tog-ft-st" style="color:var(--muted)">stopped</span>
+  </div>
+
+  <div class="sh">⚡ AutoEvolve</div>
+  <div style="font-size:.6rem;font-family:var(--mono);color:var(--muted);margin-bottom:4px">next evolve: <span id="evo-countdown" style="color:var(--amber)">—</span></div>
+  <button class="btn" onclick="ctrl('force_evolve')">🔥 Force Evolution</button>
+  <button class="btn" style="margin-top:3px" onclick="ctrl('reload_config')">↺ Reload Config</button>
+
+  <div class="sh">🤖 FreqTrade</div>
+  <div style="font-size:.6rem;font-family:var(--mono);color:var(--muted);margin-bottom:4px">uptime: <span id="ft-uptime" style="color:var(--green)">—</span></div>
+  <button class="btn" onclick="ctrl('restart_ft')">↻ Restart FT</button>
+  <button class="btn" style="margin-top:3px" onclick="ctrl('reload_ft')">↺ Hot-Reload Config</button>
+  <div class="sidebar-status" id="ft-status-detail">status: —</div>
+
+  <div class="sh">⏪ Rollback</div>
+  <select id="rb-select"><option value="">— select generation —</option></select>
+  <button class="btn danger" style="margin-top:4px" onclick="doRollback()">⏪ Rollback to Selected</button>
+
+  <div style="flex:1"></div>
+
+  <div style="font-family:var(--mono);font-size:.58rem;color:var(--muted);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)">
+    <span class="ws-dot" id="ws-dot"></span>live
+    <span id="ws-ts" style="float:right;color:var(--muted)"></span>
+  </div>
+</aside>
+
+<!-- ── Main ────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-pills" id="pills"></div>
+    <div class="topbar-time" id="topbar-time"></div>
+  </div>
+
+  <!-- Banners -->
+  <div id="banner-orch"></div>
+  <div id="banner-ft-err"></div>
+
+  <!-- Metric cards -->
+  <div class="cards" id="cards"></div>
+  <div class="trade-summary" id="metrics-scope"></div>
+  <div id="metrics-hint" style="display:none;font-size:.62rem;font-family:var(--mono);color:var(--muted);padding:4px 2px">ℹ No trades yet — verify <b>freqtrade.db_path</b> in config.yaml matches your FT database file</div>
+
+  <!-- Strategy Error Panel -->
+  <div class="err-panel" id="err-panel">
+    <div class="err-title">⚠ STRATEGY ERROR — AUTO-FIX IN PROGRESS</div>
+    <div class="err-body" id="err-body">—</div>
+  </div>
+
+  <!-- Trigger Status Panel -->
+  <div class="trig-panel" id="trig-panel">
+    <div id="trig-rows">—</div>
+  </div>
+
+  <!-- Loss bar -->
+  <div class="lossrow">
+    <span class="losstxt" id="loss-txt">losses: —</span>
+    <div class="lossbar-bg"><div class="lossbar-fg" id="lossbar" style="width:0;background:var(--green)"></div></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('logs')">## Logs</div>
+    <div class="tab" onclick="showTab('trades')">» Trades</div>
+    <div class="tab" onclick="showTab('evo')">~ Evolution</div>
+    <div class="tab" onclick="showTab('code')">&lt;/&gt; Code</div>
+    <div class="tab" onclick="showTab('config')">::  Config</div>
+    <div class="tab" onclick="showTab('startup')">⚡ FT Startup</div>
+  </div>
+
+  <!-- Log tab -->
+  <div class="tabpanel active" id="tab-logs">
+    <div class="logbox" id="logbox"></div>
+  </div>
+
+  <!-- Trades tab -->
+  <div class="tabpanel" id="tab-trades">
+    <div id="trades-summary" class="trade-summary">—</div>
+    <!-- Open / Closed sub-tabs -->
+    <div style="display:flex;gap:0;margin-bottom:8px">
+      <button id="stab-open" onclick="setTradeTab('open')"
+        style="font-size:.62rem;font-family:var(--mono);padding:3px 12px;border:1px solid var(--border);cursor:pointer;border-radius:3px 0 0 3px;background:var(--panel);color:var(--amber);font-weight:600;border-bottom:2px solid var(--amber)">
+        ▶ Open
+      </button>
+      <button id="stab-closed" onclick="setTradeTab('closed')"
+        style="font-size:.62rem;font-family:var(--mono);padding:3px 12px;border:1px solid var(--border);cursor:pointer;border-radius:0 3px 3px 0;background:var(--surface);color:var(--muted);border-bottom:2px solid transparent">
+        ✓ Closed
+      </button>
+    </div>
+    <!-- Open trades panel -->
+    <div id="trades-open-panel">
+      <table class="trade-table">
+        <thead><tr>
+          <th>#</th><th>Pair</th><th>Dir</th><th>Lev</th>
+          <th>Profit %</th><th>Profit USDT</th>
+          <th>Open rate</th><th>Stake USDT</th><th>Duration</th>
+          <th>Entry tag</th><th>Open time</th>
+        </tr></thead>
+        <tbody id="trades-open-body">
+          <tr><td colspan="9" style="color:var(--muted);padding:20px">No open trades</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <!-- Closed trades panel -->
+    <div id="trades-closed-panel" style="display:none">
+      <table class="trade-table">
+        <thead><tr>
+          <th>#</th><th>Pair</th><th>Dir</th><th>Lev</th>
+          <th>Profit %</th><th>Profit USDT</th><th>Duration</th>
+          <th>Entry tag</th><th>Close time</th><th>Exit reason</th>
+        </tr></thead>
+        <tbody id="trades-body">
+          <tr><td colspan="10" style="color:var(--muted);padding:20px">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Evolution tab -->
+  <div class="tabpanel" id="tab-evo">
+    <div id="evo-content"><p style="color:var(--muted);font-size:.8rem;padding:20px">Loading history…</p></div>
+    <div class="sh" style="margin-top:16px">Saved Checkpoints</div>
+    <div class="ckpt-grid" id="ckpt-grid"></div>
+  </div>
+
+  <!-- Code tab -->
+  <div class="tabpanel" id="tab-code">
+    <div id="code-content"><p style="color:var(--muted);font-size:.8rem;padding:20px">Loading…</p></div>
+  </div>
+
+  <!-- Config tab -->
+  <div class="tabpanel" id="tab-config">
+    <div id="config-content"><p style="color:var(--muted);font-size:.8rem;padding:20px">Loading…</p></div>
+  </div>
+
+  <!-- FT Startup log tab -->
+  <div class="tabpanel" id="tab-startup">
+    <p style="font-family:var(--mono);font-size:.65rem;color:var(--muted);margin-bottom:8px">
+      FreqTrade stdout/stderr from last start attempt (up to 500 recent lines)
+      <button class="btn" style="float:right;width:auto;padding:3px 10px" onclick="loadStartupLog()">↺ Refresh</button>
+    </p>
+    <div class="startup-log" id="startup-log">—</div>
+  </div>
+
+</main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+let _state = {}, _health = {}, _currentTab = 'logs';
+let _checkpoints = [], _checkpointsLoaded = false, _checkpointLoading = false, _checkpointRevision = null;
+let _ws = null, _wsRetries = 0;
+
+// ── Tab switching ──────────────────────────────────────────────
+async function apiFetch(url, options) {
+  const response = await fetch(url, options);
+  if (!response.ok) {
+    let message = `Request failed (${response.status})`;
+    try { message = (await response.json()).detail || message; } catch(error) {}
+    throw new Error(message);
+  }
+  return response;
+}
+
+function showTab(name) {
+  _currentTab = name;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tabs = ['logs','trades','evo','code','config','startup'];
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tabpanel').forEach(p => {
+    p.classList.toggle('active', p.id === 'tab-' + name);
+  });
+  if (name === 'code')    loadCode();
+  if (name === 'config')  loadConfig();
+  if (name === 'startup') loadStartupLog();
+  if (name === 'evo') loadCheckpoints();
+  if (name === 'trades')  renderTrades();
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+// ── Control ───────────────────────────────────────────────────
+let _tradeTab = 'open';  // default to open tab
+
+function setTradeTab(which) {
+  _tradeTab = which;
+  const openBtn    = document.getElementById('stab-open');
+  const closedBtn  = document.getElementById('stab-closed');
+  const openPanel  = document.getElementById('trades-open-panel');
+  const closedPanel= document.getElementById('trades-closed-panel');
+  const activeStyle   = {background:'var(--panel)',  color:'var(--amber)', fontWeight:'600', borderBottom:'2px solid var(--amber)'};
+  const inactiveStyle = {background:'var(--surface)', color:'var(--muted)',  fontWeight:'',    borderBottom:'2px solid transparent'};
+  function applyStyle(btn, s) {
+    btn.style.background  = s.background;
+    btn.style.color       = s.color;
+    btn.style.fontWeight  = s.fontWeight;
+    btn.style.borderBottom = s.borderBottom;
+  }
+  if (which === 'open') {
+    applyStyle(openBtn, activeStyle); applyStyle(closedBtn, inactiveStyle);
+    openPanel.style.display   = '';
+    closedPanel.style.display = 'none';
+  } else {
+    applyStyle(closedBtn, activeStyle); applyStyle(openBtn, inactiveStyle);
+    openPanel.style.display   = 'none';
+    closedPanel.style.display = '';
+  }
+}
+
+function renderTrades() {
+  const trades     = (_state.recent_trades || []).filter(t => !t.open).slice().reverse(); // newest first, closed only
+  const openTrades = _state.open_trades_list || [];
+  const m          = (_state.metrics || {});
+  const body       = document.getElementById('trades-body');
+  const openBody   = document.getElementById('trades-open-body');
+  const sumEl      = document.getElementById('trades-summary');
+  if (!body) return;
+
+  // Summary line
+  const tot  = _state.total_trades || 0;
+  const open = _state.open_trades  || 0;
+  const wr   = m.win_rate     != null ? (m.win_rate * 100).toFixed(1) + '%' : '—';
+  const pf   = m.profit_factor != null ? m.profit_factor.toFixed(2) : '—';
+  const pnl  = m.total_pnl    != null ? (m.total_pnl >= 0 ? '+' : '') + m.total_pnl.toFixed(4) : '—';
+  if (sumEl) sumEl.textContent =
+    `${tot} closed · ${open} open  |  WR ${wr}  PF ${pf}  PnL ${pnl} USDT`;
+
+  // ── Open trades ──────────────────────────────────────────────
+  // Auto-switch to open tab when there are open trades and no closed yet
+  if (open > 0 && tot === 0 && _tradeTab === 'open') setTradeTab('open');
+
+  // Update open tab button label with count
+  const openBtn = document.getElementById('stab-open');
+  if (openBtn) openBtn.textContent = `▶ Open (${open})`;
+  const closedBtn = document.getElementById('stab-closed');
+  if (closedBtn) closedBtn.textContent = `✓ Closed (${tot})`;
+
+  if (openBody) {
+    if (!openTrades.length) {
+      openBody.innerHTML = '<tr><td colspan="9" style="color:var(--muted);padding:20px">No open trades</td></tr>';
+    } else {
+      openBody.innerHTML = openTrades.map((t, i) => {
+        const dir = t.is_short ? '<span class="t-dir-short">SHORT</span>' : '<span class="t-dir-long">LONG</span>';
+        const lev = t.leverage && t.leverage > 1 ? `${t.leverage}×` : (t.leverage === 1 ? '1×' : '—');
+        const dur = t.duration_min > 60
+          ? `${Math.floor(t.duration_min/60)}h ${Math.round(t.duration_min%60)}m`
+          : `${Math.round(t.duration_min)}m`;
+        const tag = esc(t.enter_tag || '—');
+        const ppct  = t.profit_pct != null ? t.profit_pct : null;
+        const pabs  = t.profit_abs != null ? t.profit_abs : null;
+        const pCls  = ppct == null ? '' : ppct >= 0 ? 't-win' : 't-loss';
+        const pSign = ppct != null && ppct >= 0 ? '+' : '';
+        const pPct  = ppct != null ? `${pSign}${ppct.toFixed(2)}%` : '…';
+        const pAbs  = pabs != null ? `${pabs >= 0 ? '+' : ''}${pabs.toFixed(4)}` : '…';
+        return `<tr>
+          <td style="color:var(--muted)">${i+1}</td>
+          <td class="t-pair">${esc(t.pair)}</td>
+          <td>${dir}</td>
+          <td>${lev}</td>
+          <td class="${pCls}">${pPct}</td>
+          <td class="${pCls}">${pAbs}</td>
+          <td style="color:var(--muted)">${t.open_rate}</td>
+          <td style="color:var(--muted)">${t.stake}</td>
+          <td style="color:var(--amber)">${dur}</td>
+          <td class="t-tag" title="${tag}">${tag}</td>
+          <td style="color:var(--muted);font-size:.6rem">${esc(t.open_date||'—')}</td>
+        </tr>`;
+      }).join('');
+    }
+  }
+
+  // ── Closed trades ────────────────────────────────────────────
+  if (!trades.length) {
+    body.innerHTML = '<tr><td colspan="10" style="color:var(--muted);padding:20px">No closed trades yet</td></tr>';
+    return;
+  }
+
+  body.innerHTML = trades.map((t, i) => {
+    const pct   = (t.profit_pct != null ? t.profit_pct : 0);
+    const abs   = (t.profit_abs != null ? t.profit_abs : 0);
+    const win   = pct > 0;
+    const pCls  = win ? 't-win' : 't-loss';
+    const pSign = pct > 0 ? '+' : '';
+    const dir   = t.is_short ? '<span class="t-dir-short">SHORT</span>' : '<span class="t-dir-long">LONG</span>';
+    const lev   = t.leverage && t.leverage > 1 ? `${t.leverage}×` : (t.leverage === 1 ? '1×' : '—');
+    const dur   = t.duration_min > 60
+      ? `${Math.floor(t.duration_min/60)}h ${Math.round(t.duration_min%60)}m`
+      : `${t.duration_min}m`;
+    const tag    = esc(t.enter_tag   || '—');
+    const reason = esc(t.exit_reason || '—');
+    const rowNum = tot - i;
+    return `<tr>
+      <td style="color:var(--muted)">${rowNum}</td>
+      <td class="t-pair">${esc(t.pair)}</td>
+      <td>${dir}</td>
+      <td>${lev}</td>
+      <td class="${pCls}">${pSign}${pct.toFixed(2)}%</td>
+      <td class="${pCls}">${pct > 0 ? '+' : ''}${abs.toFixed(4)}</td>
+      <td style="color:var(--muted)">${dur}</td>
+      <td class="t-tag" title="${tag}">${tag}</td>
+      <td style="color:var(--muted);font-size:.6rem">${esc(t.close_date||'—')}</td>
+      <td class="t-tag" title="${reason}">${reason}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderTriggers() {
+  const s  = _state;
+  const ts = s.trigger_status || {};
+  const m  = s.monitoring;
+  const blocked = m || s.paused;
+  const rows = [];
+
+  function row(label, val, cls) {
+    // Keep the status text in its existing color; highlight only numeric values.
+    const highlighted = String(val).replace(/(<[^>]*>)|([+-]?(?:\d+(?:\.\d+)?|\.\d+))/g,
+      (match, tag) => tag || `<span class="trig-number">${match}</span>`);
+    return `<div class="trig-row"><span class="trig-label">${label}</span><span class="trig-val ${cls}">${highlighted}</span></div>`;
+  }
+
+  // Status
+  const statusMap = {
+    running: ['WATCHING', 'trig-ok'],
+    paused:  ['PAUSED', 'trig-dim'],
+    evolving:['EVOLVING…', 'trig-warn'],
+    fixing_ft_error: ['FIXING ERROR', 'trig-hot'],
+    monitoring: ['MONITORING NEW GEN', 'trig-warn'],
+    evaluation_incomplete: ['EVALUATION NEEDS VALID METRICS', 'trig-warn'],
+    repair_failed: ['REPAIR FAILED', 'trig-hot'],
+  };
+  const [stLbl, stCls] = statusMap[s.status] || ['UNKNOWN', 'trig-dim'];
+  rows.push(row('Status', stLbl, stCls));
+
+  // Cooldown
+  const lastEvolution = timestampMs(s.last_evo_at);
+  const cd = Number.isFinite(lastEvolution) && ts.cooldown_total_min != null
+    ? Math.max(0, ts.cooldown_total_min - (Date.now() - lastEvolution) / 60000)
+    : (ts.cooldown_remaining_min ?? s.cooldown_remaining ?? 0);
+  if (cd > 0) {
+    const mm = Math.floor(cd), ss = Math.round((cd - mm) * 60);
+    rows.push(row('Cooldown', `${mm}m ${ss}s remaining`, 'trig-warn'));
+  } else {
+    rows.push(row('Cooldown', blocked ? 'elapsed' : 'none - ready to trigger', 'trig-ok'));
+  }
+
+  // Trade count gate
+  const tot = ts.trades_total ?? s.evaluation_total_trades ?? s.total_trades ?? 0;
+  const need = ts.trades_needed ?? 0;
+  const minT = ts.loss_min_trades ?? ts.trades_min ?? 0;
+  if (need > 0) {
+    rows.push(row('Trade gate', `${tot} / ${minT} trades after deploy (need ${need} more)`, blocked ? 'trig-dim' : 'trig-warn'));
+  } else {
+    rows.push(row('Trade gate', `${tot} trades ✓`, 'trig-ok'));
+  }
+
+  // Loss trigger
+  const lc = ts.loss_current ?? s.consecutive_losses ?? 0;
+  const lt = ts.loss_threshold ?? s.trigger_threshold ?? 3;
+  const lPct = Math.min(lc / Math.max(lt, 1), 1);
+  const lCls = blocked ? 'trig-dim' : lc === 0 ? 'trig-ok' : lPct >= 1 ? 'trig-hot' : 'trig-warn';
+  rows.push(row('Loss trigger', `${lc} / ${lt} consecutive losses`, lCls));
+
+  // Idle trigger
+  const idleElapsed = ts.idle_elapsed_min;
+  const idleThresh  = ts.idle_threshold_min;
+  if (idleThresh) {
+    const ie = idleElapsed ?? 0;
+    const iRem = Math.max(0, idleThresh - ie);
+    const slotsFull = ts.slots_full;
+    const slotsInfo = (ts.slots_current != null && ts.slots_max != null)
+      ? ` (${ts.slots_current}/${ts.slots_max} slots)` : '';
+    let iCls, iStr;
+    if (blocked) {
+      iCls = 'trig-dim';
+      iStr = `${ie.toFixed(1)}m idle - suspended during ${m ? 'monitoring' : 'pause'}`;
+    } else if (slotsFull) {
+      iCls = 'trig-dim';
+      iStr = `${ie.toFixed(1)}m idle — suppressed: slots full${slotsInfo}`;
+    } else if (ie >= idleThresh) {
+      iCls = 'trig-hot';
+      iStr = `${ie.toFixed(1)}m idle — TRIGGER READY`;
+    } else {
+      iCls = ie > idleThresh * 0.7 ? 'trig-warn' : 'trig-ok';
+      iStr = `${ie.toFixed(1)}m idle  (${iRem.toFixed(1)}m until trigger)`;
+    }
+    rows.push(row('Idle trigger', iStr, iCls));
+  } else {
+    rows.push(row('Idle trigger', 'disabled', 'trig-dim'));
+  }
+
+  // Profit drawdown trigger
+  // total_pnl = closed_pnl + open_pnl  ;  threshold = closed_pnl * (1 - dd_pct/100)
+  // fires when total_pnl < threshold
+  // display_pct = -open_pnl / closed_pnl * 100  (when closed > 0 and open < 0)
+  const ddThresh   = ts.dd_threshold_pct || 0;
+  const ddClosed   = ts.dd_closed_pnl;      // closed trades PnL (USDT)
+  const ddOpen     = ts.dd_open_pnl;        // open trades unrealized PnL (USDT)
+  const ddTotal    = ts.dd_total_pnl;       // closed + open
+  const ddFloor    = ts.dd_threshold_val;   // closed * (1 - dd_pct/100)
+  const ddDispPct  = ts.dd_display_pct;     // null until dd_min trades
+
+  if (ddThresh > 0) {
+    const fmt = v => v != null ? `${v >= 0 ? '+' : ''}${v.toFixed(4)}` : '—';
+    const closedStr = `closed ${fmt(ddClosed)}`;
+    const openStr   = `open ${fmt(ddOpen)}`;
+
+    if (ddDispPct == null) {
+      // Waiting for enough closed trades — show progress + live PnL
+      const minT       = ts.dd_min_trades || 0;
+      const closedCnt  = ts.dd_trades_total ?? s.total_trades ?? 0;
+      const waitCls    = closedCnt >= minT ? 'trig-ok' : 'trig-dim';
+      const cntStr     = `waiting ${closedCnt}/${minT} closed trades`;
+      const cPnlCls    = ddClosed != null && ddClosed < 0 ? 'trig-warn' : '';
+      const oPnlCls    = ddOpen   != null && ddOpen   < 0 ? 'trig-warn' : '';
+      const closedHtml = `<span class="${cPnlCls}">${closedStr}</span>`;
+      const openHtml   = `<span class="${oPnlCls}">${openStr}</span>`;
+      rows.push(row('Profit drawdown',
+        `${cntStr}  ·  ${closedHtml}  ·  ${openHtml}`,
+        waitCls));
+    } else {
+      // Active — show display_pct vs threshold, plus USDT context
+      const triggered = !blocked && ddClosed > 0 && ddTotal != null && ddFloor != null && ddTotal < ddFloor;
+      const ddFill  = ddClosed > 0 && ddOpen < 0 ? Math.min(ddDispPct / ddThresh, 1) : 0;
+      const ddCls   = triggered ? 'trig-hot'
+                    : ddFill >= 0.7 ? 'trig-warn'
+                    : 'trig-ok';
+      // pct display only meaningful when closed > 0
+      const pctStr  = ddClosed > 0 && ddOpen < 0
+        ? `${ddDispPct.toFixed(1)}% / ${ddThresh}%  ·  `
+        : '';
+      const totalStr = ddClosed > 0 ? `total ${fmt(ddTotal)} / floor ${fmt(ddFloor)}` : 'waiting for positive closed profit';
+      rows.push(row('Profit drawdown',
+        `${pctStr}${totalStr}  ·  ${closedStr}  ·  ${openStr}`,
+        ddCls));
+    }
+  } else {
+    rows.push(row('Profit drawdown', 'disabled', 'trig-dim'));
+  }
+
+  // Monitoring window
+  if (m) {
+    const mt = s.monitoring_trades || 0;
+    const mn = s.monitoring_target || 5;
+    const updated = timestampMs(s.snapshot_at);
+    const elapsed = (s.monitoring_elapsed_min ?? 0) + (s.monitoring_idle_eligible && Number.isFinite(updated) ? Math.max(0, (Date.now() - updated) / 60000) : 0);
+    const timeout = s.monitoring_timeout_min;
+    const remaining = timeout > 0 ? ` / ${Math.max(0, Math.ceil(timeout - elapsed))}m until idle rollback (${timeout}m limit)` : '';
+    const clock = s.monitoring_idle_eligible ? 'counting' : 'paused (slots full or FT unavailable)';
+    rows.push(row('Monitoring', `${mt} / ${mn} closed after deploy - ${Math.floor(elapsed)}m eligible idle (${clock})${remaining}`, 'trig-warn'));
+    rows.push(row('Triggers', 'suspended during monitoring', 'trig-dim'));
+  }
+
+  // Next evo
+  const cdEl = document.getElementById('evo-countdown');
+  if (cdEl) {
+    if (s.status === 'evolving') { cdEl.textContent = 'evolving now…'; cdEl.style.color = 'var(--blue)'; }
+    else if (m) { cdEl.textContent=`monitoring ${s.monitoring_trades ?? 0}/${s.monitoring_target ?? 5}`; cdEl.style.color='var(--amber)'; }
+    else if (cd > 0) { const mm=Math.floor(cd),ss=Math.round((cd-mm)*60); cdEl.textContent=`${mm}m ${ss}s cooldown`; cdEl.style.color='var(--amber)'; }
+    else if (need > 0) { cdEl.textContent=`waiting ${need} more trades`; cdEl.style.color='var(--muted)'; }
+    else if (s.paused) { cdEl.textContent='paused'; cdEl.style.color='var(--muted)'; }
+    else {
+      // Show what condition will actually fire next — not just "gates clear"
+      const lc  = ts.loss_current    || 0;
+      const lt  = ts.loss_threshold  || 3;
+      const ddC = ts.dd_current_pct;
+      const ddT = ts.dd_threshold_pct || 0;
+      const idleEl = ts.idle_elapsed_min || 0;
+      const idleT  = ts.idle_threshold_min;
+
+      if (ts.loss_trigger_ready && lc >= lt) {
+        cdEl.textContent = `loss trigger: ${lc}/${lt}`;
+        cdEl.style.color = 'var(--red)';
+      } else if (ddT > 0 && ddC != null && ddC >= ddT) {
+        cdEl.textContent = `drawdown trigger: ${ddC.toFixed(1)}%`;
+        cdEl.style.color = 'var(--red)';
+      } else if (idleT && idleEl >= idleT) {
+        cdEl.textContent = `idle trigger`;
+        cdEl.style.color = 'var(--red)';
+      } else {
+        // Nothing firing — show closest condition
+        const lossLeft = lt - lc;
+        const ddLeft   = ddT > 0 && ddC != null ? (ddT - ddC).toFixed(1) + '% dd' : null;
+        const idleLeft = idleT ? (idleT - idleEl).toFixed(0) + 'm idle' : null;
+        const parts    = [`loss: ${lc}/${lt}`];
+        if (ddLeft)   parts.push(ddLeft);
+        if (idleLeft) parts.push(idleLeft);
+        cdEl.textContent = `watching — ${parts.join(' · ')}`;
+        cdEl.style.color = 'var(--muted)';
+      }
+    }
+  }
+
+  document.getElementById('trig-rows').innerHTML = rows.join('');
+
+  // Error panel
+  const ep = document.getElementById('err-panel');
+  const eb = document.getElementById('err-body');
+  const hasErr = s.status === 'fixing_ft_error' || s.ft_error_full || s.ft_error;
+  if (ep) ep.style.display = hasErr ? 'block' : 'none';
+  if (eb && hasErr) eb.textContent = s.ft_error_full || s.ft_error || '(reading error…)';
+}
+
+function renderToggles() {
+  const ed = (_state.evolve_desired || 'stopped');
+  const fd = (_state.ft_desired     || 'stopped');
+  const te = document.getElementById('tog-evolve');
+  const tf = document.getElementById('tog-ft');
+  // Auto-clear busy when server state matches intent
+  if (te && te._busy && te.checked === (ed === 'running')) { te._busy = false; te.disabled = false; }
+  if (tf && tf._busy && tf.checked === (fd === 'running')) { tf._busy = false; tf.disabled = false; }
+  if (te && !te._busy) te.checked = (ed === 'running');
+  if (tf && !tf._busy) tf.checked = (fd === 'running');
+  const es = document.getElementById('tog-evolve-st');
+  const fs = document.getElementById('tog-ft-st');
+  if (es) { es.textContent = ed; es.style.color = ed==='running'?'var(--green)':'var(--muted)'; }
+  if (fs) { fs.textContent = fd; fs.style.color = fd==='running'?'var(--green)':'var(--muted)'; }
+}
+
+async function toggleDesired(which, on) {
+  const el = document.getElementById('tog-' + which);
+  if (el) el._busy = true;
+  if (which === 'evolve') await ctrl(on ? 'resume' : 'pause');
+  else                    await ctrl(on ? 'start_ft' : 'stop_ft');
+  // Release busy lock when server confirms state (max 15s)
+  setTimeout(() => { if (el) { el._busy = false; el.disabled = false; } }, 15000);
+}
+
+async function ctrl(action, extra={}) {
+  try {
+    const r = await apiFetch('/api/control', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({action, ...extra}),
+    });
+    const d = await r.json();
+    toast(d.ok ? `✓ ${action}` : `✗ ${d.error}`);
+  } catch(e) { toast('✗ ' + e.message); }
+}
+
+function doRollback() {
+  const sel = document.getElementById('rb-select');
+  const gen = parseInt(sel.value);
+  if (!gen) { toast('Select a generation first'); return; }
+  if (!confirm(`Rollback to generation ${gen}?`)) return;
+  ctrl('rollback', {generation: gen});
+}
+
+// ── Render state ──────────────────────────────────────────────
+function renderState(s, health) {
+  const orchAlive = isOrchAlive(s);
+  const ftOk      = orchAlive && s.ft_running;
+  const ftApiOk   = health && health.ft_reachable;
+  const failCount = health ? (health.total_failures || 0) : 0;
+
+  // Pills
+  const pillMap = {
+    running:'pill-run', paused:'pill-pause', evolving:'pill-evo',
+    monitoring:'pill-mon', offline:'pill-stop', fixing_ft_error:'pill-warn',
+    evaluation_incomplete:'pill-warn',
+    repair_failed:'pill-warn',
+  };
+  const aeCls = !orchAlive ? 'pill-stop' : (pillMap[s.status] || 'pill-stop');
+  const aeLbl = !orchAlive ? 'offline' : (s.status || 'unknown');
+  const ftCls = s.ft_error ? 'pill-stop' : ftOk ? 'pill-run' : 'pill-stop';
+  const ftLbl = s.ft_error ? `ft · error(${s.ft_error_count||0})` : ftOk ? 'ft · online' : 'ft · offline';
+  const apiCls = !ftOk ? 'pill-warn' : ftApiOk ? 'pill-run' : 'pill-stop';
+  const apiLbl = !ftOk ? 'api · n/a' : ftApiOk ? 'api · ok' : (failCount > 0 ? `api · fail(${failCount})` : 'api · —');
+
+  document.getElementById('pills').innerHTML =
+    `<span class="pill ${aeCls}">ae · ${aeLbl}</span>` +
+    `<span class="pill ${ftCls}" style="margin-left:6px">${ftLbl}</span>` +
+    `<span class="pill ${apiCls}" style="margin-left:6px">${apiLbl}</span>`;
+
+  // Time
+  document.getElementById('topbar-time').innerHTML =
+    `<div>${(s.updated_at||'').replace(' ','\n')}</div>`;
+
+  // Orchestrator offline banner
+  const bOrch = document.getElementById('banner-orch');
+  if (!orchAlive) {
+    const age = orchAge(s);
+    bOrch.innerHTML = `<div class="banner banner-warn">
+      ⚠ ORCHESTRATOR OFFLINE — last heartbeat: ${age ? age+'s ago' : 'never'}<br/>
+      <span style="font-size:.62rem;color:#8a6a20">Run <b>python main.py</b> to start the system. Dashboard is read-only.</span>
+    </div>`;
+  } else {
+    bOrch.innerHTML = '';
+  }
+
+  // FT error banner
+  const bFt = document.getElementById('banner-ft-err');
+  if (s.ft_error) {
+    // Full error shown in error panel — just show compact banner
+    const max = 5;
+    bFt.innerHTML = `<div class="banner banner-err">
+      ⚠ FT STRATEGY ERROR — auto-fix attempt ${s.ft_error_count||0}/${max} — see error panel below
+    </div>`;
+  } else if (health && health.last_error && !ftApiOk) {
+    bFt.innerHTML = `<div class="banner banner-warn" style="font-size:.65rem">
+      FT API: ${esc(health.last_error)}
+      ${health.last_ok ? ` — last ok: ${health.last_ok}` : ''}
+    </div>`;
+  } else {
+    bFt.innerHTML = '';
+  }
+
+  // Metric cards
+  const m   = s.metrics || {};
+  const gen = s.current_gen || 0;
+  const wr  = m.win_rate, pf = m.profit_factor, sh = m.sharpe;
+  const mdd = m.max_drawdown, pnl = m.total_pnl, tot = m.total;
+  document.getElementById('cards').innerHTML = [
+    card('Generation', `#${gen}`, 'c-amber', 'cv-amber'),
+    card('Win Rate',
+         wr != null ? `${(wr*100).toFixed(1)}%` : '—',
+         wr>0.5 ? 'c-green':'c-red', wr>0.5?'cv-green':'cv-red'),
+    card('Profit Factor',
+         pf != null ? pf.toFixed(2) : m.profit_factor_no_losses ? '∞' : '—',
+         pf>1.5?'c-green':'c-red', pf>1.5?'cv-green':'cv-red'),
+    card('Sharpe · live',
+         sh != null ? sh.toFixed(2) : '—',
+         sh>1?'c-blue':'c-amber', sh>1?'cv-blue':'cv-amber'),
+    card('Max Drawdown · realized',
+         mdd != null ? `${(mdd*100).toFixed(1)}%` : '—',
+         mdd>0.1?'c-red':'c-green', mdd>0.1?'cv-red':'cv-green'),
+    card(`PnL (${tot||0} total trades)`,
+         pnl != null ? (pnl>0?'+':'')+pnl.toFixed(4) : '—',
+         pnl>0?'c-green':'c-red', pnl>0?'cv-green':'cv-red'),
+  ].join('');
+  const scopeEl = document.getElementById('metrics-scope');
+  if (scopeEl) {
+    const since = s.evaluation_since || s.deploy_at;
+    scopeEl.textContent = `Account metrics cover all ${tot || 0} retained closed trades. Generation #${gen}: ${s.evaluation_total_trades ?? 0} closed after deploy${since ? ' (' + since + ')' : ''}.`;
+  }
+  const hintEl = document.getElementById('metrics-hint');
+  if (hintEl) hintEl.style.display = (tot === 0 && open === 0) ? 'block' : 'none';
+
+  // Loss bar
+  const losses = s.consecutive_losses || 0;
+  const thresh = s.trigger_threshold || 3;
+  const pct    = Math.min(losses/Math.max(thresh,1),1)*100;
+  const barCol = losses===0 ? 'var(--green)' : pct<100 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('lossbar').style.cssText = `width:${pct.toFixed(0)}%;background:${barCol}`;
+  let lossExtra = '';
+  if (s.monitoring) lossExtra = ` · 🔭 rollback ${s.monitoring_trades||0}/${s.monitoring_target||5}`;
+  document.getElementById('loss-txt').textContent = `losses: ${losses}/${thresh}${lossExtra}`;
+
+  // Sidebar FT status
+  const pid = s.ft_pid ? ` · pid ${s.ft_pid}` : '';
+  document.getElementById('ft-status-detail').textContent = `status: ${s.ft_status||'—'}${pid}`;
+
+  // (countdown handled in renderTriggers)
+
+  // FT uptime
+  const utEl = document.getElementById('ft-uptime');
+  if (utEl) {
+    if (s.ft_started_at && s.ft_running) {
+      try {
+        // Normalize "2026-02-26 14:30:00 +02:00" → "2026-02-26T14:30:00+02:00"
+        const iso = s.ft_started_at.replace(' ', 'T').replace(/\s+([+-]\d{2}:\d{2})$/, '$1');
+        const started = new Date(iso);
+        const d = isNaN(started) ? 0 : Date.now() - started.getTime();
+        const h=Math.floor(d/3600000), m=Math.floor((d%3600000)/60000), sec=Math.floor((d%60000)/1000);
+        utEl.textContent = h>0 ? `${h}h ${m}m` : m>0 ? `${m}m ${sec}s` : `${sec}s`;
+        utEl.style.color = 'var(--green)';
+      } catch(e) { utEl.textContent='—'; }
+    } else { utEl.textContent = s.ft_running ? '—' : 'stopped'; utEl.style.color='var(--muted)'; }
+  }
+
+
+  // Rollback select
+  if (_checkpoints.length && document.getElementById('rb-select').options.length <= 1) {
+    populateRbSelect(gen);
+  }
+}
+
+function card(label, value, accent, vcls) {
+  return `<div class="card ${accent}">
+    <div class="card-label">${label}</div>
+    <div class="card-value ${vcls}">${value}</div>
+  </div>`;
+}
+
+// ── Render logs ───────────────────────────────────────────────
+function renderLogs(logs) {
+  if (_currentTab !== 'logs') return;
+  const box = document.getElementById('logbox');
+  const scrollTop = box.scrollTop;
+  const atTop = scrollTop < 40;
+  box.innerHTML = logs.map(e => {
+    const cls = {WARNING:'ll-w',ERROR:'ll-e'}[e.level] || 'll-i';
+    const msg = esc(e.msg||'').replace(/\n/g,'<br/>');
+    return `<div class="ll ${cls}"><span class="lts">${e.ts||''}</span><span class="llv">[${(e.level||'').slice(0,4)}]</span>${msg}</div>`;
+  }).join('');
+  box.scrollTop = atTop ? 0 : scrollTop;
+}
+
+// ── Load code ─────────────────────────────────────────────────
+async function loadCode() {
+  try {
+    const response = await apiFetch('/api/strategy');
+    const data = await response.json();
+    document.getElementById('code-content').innerHTML =
+      `<p style="font-family:var(--mono);font-size:.65rem;color:var(--muted)">Active generation #${esc(String(data.generation ?? '-'))}</p>
+       <div class="codebox"><pre>${esc(data.code || '')}</pre></div>`;
+  } catch(error) {
+    document.getElementById('code-content').textContent = error.message;
+  }
+}
+
+async function loadConfig() {
+  try {
+    const response = await apiFetch('/api/config');
+    const data = await response.json();
+    document.getElementById('config-content').innerHTML = `<div class="cfgbox"><pre>${esc(data.text || '')}</pre></div>`;
+  } catch(error) {
+    document.getElementById('config-content').textContent = error.message;
+  }
+}
+
+async function loadStartupLog() {
+  try {
+    const r = await apiFetch('/api/ft-startup');
+    const d = await r.json();
+    const el = document.getElementById('startup-log');
+    el.textContent = d.text || '(no output yet — start FreqTrade first)';
+    el.scrollTop = el.scrollHeight;
+  } catch(e) {
+    document.getElementById('startup-log').textContent = 'Error: ' + e.message;
+  }
+}
+// Auto-refresh startup log every 3s when on that tab
+setInterval(() => { if (_currentTab === 'startup') loadStartupLog(); }, 3000);
+
+// ── Load checkpoints ──────────────────────────────────────────
+async function loadCheckpoints(revision = null) {
+  if (_checkpointLoading) return;
+  _checkpointLoading = true;
+  try {
+    const r = await apiFetch('/api/checkpoints');
+    _checkpoints = await r.json();
+    _checkpointsLoaded = true;
+    if (revision !== null) _checkpointRevision = revision;
+    renderCheckpoints();
+    populateRbSelect(_state.current_gen || 0);
+  } catch(e) {} finally { _checkpointLoading = false; }
+}
+
+function renderCheckpoints() {
+  const gen = _state.current_gen || 0;
+  const grid = document.getElementById('ckpt-grid');
+  if (!_checkpoints.length) { grid.innerHTML = '<p style="color:var(--muted);font-size:.75rem">No checkpoints.</p>'; return; }
+  grid.innerHTML = [..._checkpoints].reverse().slice(0,10).map(c => {
+    const ms = c.evaluation?.metrics || c.metrics_summary || {};
+    const metricsRole = c.evaluation ? 'Observed evaluation' : c.metrics_role === 'parent_before_deploy' ? 'Parent before deploy' : 'Historical metrics · legacy';
+    const isCur = c.generation === gen;
+    return `<div class="ckpt ${isCur?'current':''}">
+      <div class="ckpt-gen">Gen <span class="evo-value">${c.generation}</span>${isCur?' ← current':''}</div>
+      ${c.status && c.status !== 'committed' ? `<div class="ckpt-row">Deployment <span class="evo-value">${esc(c.status)}</span></div>` : ''}
+      <div class="ckpt-row">${metricsRole}</div>
+      <div class="ckpt-row">PF: <span class="evo-value">${ms.profit_factor != null ? ms.profit_factor.toFixed(2) : '—'}</span></div>
+      <div class="ckpt-row">WR: <span class="evo-value">${ms.win_rate != null ? (ms.win_rate*100).toFixed(1)+'%' : '—'}</span></div>
+      <div class="ckpt-row">DD: <span class="evo-value">${ms.max_drawdown != null ? (ms.max_drawdown*100).toFixed(1)+'%' : '—'}</span></div>
+      <div class="ckpt-row"><span class="evo-value">${esc((c.created_at||'').slice(0,16))}</span></div>
+      <div class="ckpt-row" style="color:var(--muted);font-size:.6rem" title="${esc(c.llm_model||'')}">
+        <span class="evo-value">${esc(c.llm_provider||'—')}</span> · <span class="evo-value">${esc((c.llm_model||'—').split('/').pop().slice(0,30))}</span>
+      </div>
+      <div class="ckpt-row" style="margin-top:3px;font-size:.62rem"><span class="evo-value">${esc((c.changelog||'').slice(0,60))}</span></div>
+    </div>`;
+  }).join('');
+
+  // Evo history placeholder
+  const evoContent = document.getElementById('evo-content');
+  evoContent.innerHTML = `<p style="font-family:var(--mono);font-size:.7rem;color:var(--muted)">
+    <span class="evo-value">${_checkpoints.length}</span> generations saved. Latest: gen #<span class="evo-value">${_checkpoints[_checkpoints.length-1]?.generation||0}</span>
+  </p>`;
+}
+
+function populateRbSelect(currentGen) {
+  const sel = document.getElementById('rb-select');
+  sel.innerHTML = '<option value="">— select generation —</option>' +
+    _checkpoints
+      .filter(c => c.generation !== currentGen && (!c.status || c.status === 'committed'))
+      .sort((a,b) => b.generation - a.generation)
+      .map(c => `<option value="${c.generation}">Gen ${c.generation} — ${(c.created_at||'').slice(0,16)}</option>`)
+      .join('');
+}
+
+// ── WebSocket ─────────────────────────────────────────────────
+function connectWs() {
+  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  _ws = new WebSocket(`${protocol}//${location.host}/ws`);
+
+  _ws.onopen = () => {
+    _wsRetries = 0;
+    document.getElementById('ws-dot').classList.add('ok');
+  };
+
+  _ws.onmessage = (ev) => {
+    try {
+      const d = JSON.parse(ev.data);
+      _state  = d.state  || _state;
+      _health = d.health || _health;
+      renderState(_state, _health);
+      renderToggles();
+      renderTriggers();
+      if (_currentTab === 'trades') renderTrades();
+      renderLogs(d.logs || []);
+      document.getElementById('ws-ts').textContent = new Date().toLocaleTimeString();
+      if (!_checkpointsLoaded || _checkpointRevision !== d.checkpoint_revision) loadCheckpoints(d.checkpoint_revision);
+    } catch(e) {}
+  };
+
+  _ws.onclose = (event) => {
+    document.getElementById('ws-dot').classList.remove('ok');
+    const delay = Math.min(1000 * Math.pow(1.5, _wsRetries++), 15000);
+    setTimeout(connectWs, delay);
+  };
+
+  _ws.onerror = () => _ws.close();
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function timestampMs(value) {
+  if (typeof value !== 'string' || !value) return NaN;
+  return Date.parse(value.replace(' ', 'T').replace(/\s+([+-]\d{2}:\d{2})$/, '$1'));
+}
+
+function isOrchAlive(s) {
+  if (!s.orch_alive) return false;
+  try {
+    const ts  = new Date(s.orch_alive.replace(' ', 'T').replace(/ \+/, '+').replace(/ -/, '-'));
+    const age = (Date.now() - ts.getTime()) / 1000;
+    return age < 180; // 3 × 60 s default poll
+  } catch { return false; }
+}
+
+function orchAge(s) {
+  if (!s.orch_alive) return null;
+  try {
+    const ts = new Date(s.orch_alive.replace(' ', 'T').replace(/ \+/, '+').replace(/ -/, '-'));
+    return Math.floor((Date.now() - ts.getTime()) / 1000);
+  } catch { return null; }
+}
+
+// ── Boot ──────────────────────────────────────────────────────
+connectWs();
+loadCheckpoints();
+</script>
+</body>
+</html>
